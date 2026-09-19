@@ -1,0 +1,79 @@
+<svg width="900" height="560" viewBox="0 0 900 560" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <linearGradient id="bg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0f172a"/><stop offset="100%" stop-color="#1e293b"/></linearGradient>
+  <linearGradient id="bootGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ef4444"/><stop offset="100%" stop-color="#dc2626"/></linearGradient>
+  <linearGradient id="metaGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#d97706"/></linearGradient>
+  <linearGradient id="appGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#22c55e"/><stop offset="100%" stop-color="#16a34a"/></linearGradient>
+  <linearGradient id="ramGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#0ea5e9"/></linearGradient>
+</defs>
+<rect width="900" height="560" rx="16" fill="url(#bg2)"/>
+<text x="450" y="34" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="18" font-weight="700" fill="white">STM32F401CC Flash &amp; RAM Memory Map</text>
+<text x="450" y="52" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="11" fill="#94a3b8">256 KB Flash • 64 KB RAM • Custom Linker Scripts (bootloader + application)</text>
+
+<!-- Flash column -->
+<text x="220" y="80" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#e2e8f0">FLASH — 0x08000000</text>
+
+<!-- Bootloader -->
+<rect x="60" y="90" width="320" height="76" rx="10" fill="url(#bootGrad)" stroke="#fca5a5" stroke-width="1"/>
+<text x="220" y="110" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="11" font-weight="700" fill="white">BOOTLOADER — 32 KB</text>
+<text x="220" y="126" text-anchor="middle" font-family="Consolas, monospace" font-size="9.5" fill="#fee2e2">0x08000000 → 0x08007FFF</text>
+<text x="220" y="142" text-anchor="middle" font-family="Consolas, monospace" font-size="8.5" fill="#fecaca">Sector 0 (16K) + Sector 1 (16K)</text>
+<text x="220" y="156" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="8" fill="#fecaca">.isr_vector • .text • .rodata • .ARM • .data (LMA)</text>
+
+<!-- Meta -->
+<rect x="60" y="172" width="320" height="66" rx="10" fill="url(#metaGrad)" stroke="#fcd34d" stroke-width="1"/>
+<text x="220" y="192" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="11" font-weight="700" fill="white">APP META — 16 KB</text>
+<text x="220" y="208" text-anchor="middle" font-family="Consolas, monospace" font-size="9.5" fill="#fef3c7">0x08008000 → 0x0800BFFF  (Sector 2)</text>
+<text x="220" y="224" text-anchor="middle" font-family="Consolas, monospace" font-size="8.5" fill="#fde68a">AppInfo @ 0x194: magic 0xDEADBEEF • addr • size • sectors</text>
+
+<!-- App -->
+<rect x="60" y="244" width="320" height="112" rx="10" fill="url(#appGrad)" stroke="#86efac" stroke-width="1"/>
+<text x="220" y="264" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="11" font-weight="700" fill="white">APPLICATION — 208 KB</text>
+<text x="220" y="280" text-anchor="middle" font-family="Consolas, monospace" font-size="9.5" fill="#dcfce7">0x0800C000 → 0x0803FFFF</text>
+<text x="220" y="298" text-anchor="middle" font-family="Consolas, monospace" font-size="8.5" fill="#bbf7d0">Sector 3 (16K) • Sector 4 (64K) • Sector 5 (128K)</text>
+<text x="220" y="316" text-anchor="middle" font-family="Consolas, monospace" font-size="8" fill="#bbf7d0">LedApp • bootloader_interface • .led_cfg_flash_section</text>
+<rect x="80" y="326" width="280" height="20" rx="6" fill="#052e16" opacity="0.5"/>
+<text x="220" y="340" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="7.5" fill="#86efac">Entry set by ACTIVATE (0x65) — validated on boot</text>
+
+<!-- Size bar bottom -->
+<rect x="60" y="368" width="320" height="10" rx="5" fill="#1e293b" stroke="#334155"/>
+<rect x="60" y="368" width="40" height="10" rx="5" fill="#ef4444"/>
+<rect x="100" y="368" width="20" height="10" fill="#f59e0b"/>
+<rect x="120" y="368" width="260" height="10" rx="0" fill="#22c55e"/>
+<text x="220" y="392" text-anchor="middle" font-family="Consolas, monospace" font-size="8" fill="#64748b">32K ┆ 16K ┆ 208K = 256K total</text>
+
+<!-- RAM column -->
+<text x="680" y="80" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#e2e8f0">RAM — 0x20000000 (64 KB)</text>
+
+<rect x="520" y="90" width="320" height="150" rx="10" fill="url(#ramGrad)" stroke="#7dd3fc" stroke-width="1"/>
+<text x="680" y="110" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="11" font-weight="700" fill="white">SRAM — 64K-4</text>
+<text x="680" y="126" text-anchor="middle" font-family="Consolas, monospace" font-size="9" fill="#e0f2fe">0x20000000 → 0x2000FFFB</text>
+<text x="680" y="146" text-anchor="middle" font-family="Consolas, monospace" font-size="8.5" fill="#e0f2fe">.data (RAM AT FLASH) • .bss • heap (0x200) • stack (0x400)</text>
+<text x="680" y="162" text-anchor="middle" font-family="Consolas, monospace" font-size="8.5" fill="#e0f2fe">_estack = 0x20010000-4</text>
+<text x="680" y="180" text-anchor="middle" font-family="Consolas, monospace" font-size="8.5" fill="#e0f2fe">LED_CFG_RAM @ 0x20000800 (10B, NOLOAD)</text>
+<rect x="540" y="192" width="280" height="32" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.2"/>
+<text x="680" y="204" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="9" font-weight="700" fill="#7dd3fc">Marker @ 0x2000FFFC (4B) — BOOTLOADER_MARKER</text>
+<text x="680" y="218" text-anchor="middle" font-family="Consolas, monospace" font-size="8" fill="#bae6fd">0x11223344 = stay in bootloader</text>
+
+<rect x="520" y="248" width="320" height="66" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="1" stroke-dasharray="6 4"/>
+<text x="680" y="268" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="9" font-weight="700" fill="#38bdf8">Boot Decision (main.c:24)</text>
+<text x="680" y="284" text-anchor="middle" font-family="Consolas, monospace" font-size="7.5" fill="#94a3b8">if (magic==DEADBEEF &amp;&amp; addrValid &amp;&amp; size&gt;0 &amp;&amp; marker!=11223344)</text>
+<text x="680" y="298" text-anchor="middle" font-family="Consolas, monospace" font-size="7.5" fill="#94a3b8">→ SetSP + Jump to App+4 else → Bootloader</text>
+
+<rect x="520" y="326" width="320" height="54" rx="10" fill="#0f172a" stroke="#334155"/>
+<text x="680" y="344" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="9" font-weight="700" fill="#e2e8f0">Sector Table (protocol.py)</text>
+<text x="680" y="360" text-anchor="middle" font-family="Consolas, monospace" font-size="7.5" fill="#94a3b8">0:08000000 1:08004000 2:08008000 3:0800C000 4:08010000 5:08020000</text>
+<text x="680" y="372" text-anchor="middle" font-family="Consolas, monospace" font-size="7" fill="#64748b">Erase only 2-5 from GUI — 0-1 brick warning</text>
+
+<!-- Legend -->
+<rect x="60" y="412" width="780" height="64" rx="10" fill="#0f172a" stroke="#334155"/>
+<text x="70" y="432" font-family="Segoe UI, sans-serif" font-size="9" font-weight="700" fill="#f87171">● Bootloader</text>
+<text x="170" y="432" font-family="Segoe UI, sans-serif" font-size="9" fill="#94a3b8">protected — mass erase needs ST-Link to recover</text>
+<text x="70" y="450" font-family="Segoe UI, sans-serif" font-size="9" font-weight="700" fill="#fbbf24">● Meta</text>
+<text x="170" y="450" font-family="Segoe UI, sans-serif" font-size="9" fill="#94a3b8">.app_meta (__app_meta_start) — written by ACTIVATE/JUMP</text>
+<text x="70" y="468" font-family="Segoe UI, sans-serif" font-size="9" font-weight="700" fill="#4ade80">● Application</text>
+<text x="170" y="468" font-family="Segoe UI, sans-serif" font-size="9" fill="#94a3b8">LedApp + HSERIAL handler for 0xB0 enter-bootloader command</text>
+
+<text x="450" y="500" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="9" fill="#64748b">Linker reserves 512B heap + 1024B stack • FLASH rx • RAM xrw • APP_META rx</text>
+<text x="450" y="516" text-anchor="middle" font-family="Consolas, monospace" font-size="8" fill="#475569">firmware/bootloader/CustomLinkerScript.ld:38 • firmware/application/CustomLinkerScript.ld</text>
+</svg>

@@ -1,0 +1,82 @@
+<svg width="900" height="560" viewBox="0 0 900 560" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <linearGradient id="bg4" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0f172a"/><stop offset="100%" stop-color="#1e293b"/></linearGradient>
+</defs>
+<rect width="900" height="560" rx="16" fill="url(#bg4)"/>
+<text x="450" y="36" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="18" font-weight="700" fill="white">Boot Sequence &amp; Flash Workflow</text>
+<text x="450" y="54" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="10" fill="#94a3b8">Power-On → Bootloader Decision → Flash (4 phases) → Activate → Jump</text>
+
+<!-- Left: Boot decision -->
+<rect x="30" y="72" width="420" height="460" rx="12" fill="#0f172a" stroke="#334155"/>
+<text x="240" y="94" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="11" font-weight="700" fill="#38bdf8">POWER-ON RESET (main.c:19)</text>
+
+<!-- Step 1 -->
+<rect x="50" y="106" width="380" height="52" rx="10" fill="#1e293b" stroke="#38bdf8"/>
+<text x="240" y="124" text-anchor="middle" font-family="Consolas, monospace" font-size="9" font-weight="700" fill="#e2e8f0">1. Read AppInfo @ 0x08008000 (__app_meta_start)</text>
+<text x="240" y="140" text-anchor="middle" font-family="Consolas, monospace" font-size="8" fill="#94a3b8">magic • appStartAddress • appSize • usedSectors</text>
+
+<!-- Decision diamond -->
+<polygon points="240,172 380,210 240,248 100,210" fill="#f59e0b" stroke="#fde68a"/>
+<text x="240" y="204" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="8.5" font-weight="700" fill="#451a03">VALID APP?</text>
+<text x="240" y="218" text-anchor="middle" font-family="Consolas, monospace" font-size="7" fill="#78350f">magic==DEADBEEF &amp;&amp; size&gt;0</text>
+<text x="240" y="230" text-anchor="middle" font-family="Consolas, monospace" font-size="7" fill="#78350f">&amp;&amp; marker != 0x11223344</text>
+
+<!-- Marker -->
+<rect x="50" y="256" width="380" height="28" rx="6" fill="#0c4a6e" stroke="#38bdf8"/>
+<text x="240" y="274" text-anchor="middle" font-family="Consolas, monospace" font-size="8" fill="#7dd3fc">RAM marker @ 0x2000FFFC — 0x11223344 = stay in BL</text>
+
+<!-- Branches -->
+<rect x="50" y="296" width="180" height="54" rx="10" fill="#14532d" stroke="#22c55e"/>
+<text x="140" y="314" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="9" font-weight="700" fill="#86efac">YES → Jump to App</text>
+<text x="140" y="330" text-anchor="middle" font-family="Consolas, monospace" font-size="7.5" fill="#bbf7d0">Set MSP = *(app+0)</text>
+<text x="140" y="340" text-anchor="middle" font-family="Consolas, monospace" font-size="7.5" fill="#bbf7d0">Jump = *(app+4)</text>
+
+<rect x="250" y="296" width="180" height="54" rx="10" fill="#7f1d1d" stroke="#ef4444"/>
+<text x="340" y="314" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="9" font-weight="700" fill="#fecaca">NO → Bootloader</text>
+<text x="340" y="330" text-anchor="middle" font-family="Consolas, monospace" font-size="7.5" fill="#fca5a5">*marker = 0</text>
+<text x="340" y="340" text-anchor="middle" font-family="Consolas, monospace" font-size="7.5" fill="#fca5a5">Bootloader_Init() → Start()</text>
+
+<!-- BL loop -->
+<rect x="50" y="364" width="380" height="76" rx="10" fill="#1e293b" stroke="#334155"/>
+<text x="240" y="382" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="9" font-weight="700" fill="#e2e8f0">BOOTLOADER LOOP (bootloader.c)</text>
+<text x="240" y="398" text-anchor="middle" font-family="Consolas, monospace" font-size="7.5" fill="#94a3b8">WAIT_FOR_HEADER (4B) → WAIT_FOR_PAYLOAD (LEN+CRC)</text>
+<text x="240" y="412" text-anchor="middle" font-family="Consolas, monospace" font-size="7.5" fill="#94a3b8">CheckCrc() → Process_*_Command() → SendAck/Nack</text>
+<text x="240" y="428" text-anchor="middle" font-family="Consolas, monospace" font-size="7.5" fill="#64748b">HSERIAL_enuReceiveBuffer() IRQ-driven + CRC HW</text>
+
+<!-- App enter bootloader -->
+<rect x="50" y="452" width="380" height="46" rx="8" fill="#451a03" stroke="#f59e0b" stroke-dasharray="5 3"/>
+<text x="240" y="470" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="8.5" font-weight="700" fill="#fde68a">App: 0xB0 → write 0x11223344 to 0x2000FFFC → System_Reset()</text>
+<text x="240" y="484" text-anchor="middle" font-family="Consolas, monospace" font-size="7.5" fill="#fbbf24">bootloader_interface.c — enter-bootloader via GUI button</text>
+
+<!-- Right: Flash phases -->
+<rect x="470" y="72" width="400" height="460" rx="12" fill="#0f172a" stroke="#334155"/>
+<text x="670" y="94" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="11" font-weight="700" fill="#22c55e">FLASH WORKFLOW (FlashWorker)</text>
+
+<rect x="490" y="106" width="360" height="52" rx="10" fill="#1e293b" stroke="#f59e0b"/>
+<text x="670" y="124" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="10" font-weight="700" fill="#fde68a">PHASE 1: ERASE — 15%</text>
+<text x="670" y="140" text-anchor="middle" font-family="Consolas, monospace" font-size="8" fill="#94a3b8">get_sectors_for_range() → erase_sector(2-5) • 30s timeout</text>
+
+<rect x="490" y="170" width="360" height="52" rx="10" fill="#1e293b" stroke="#22c55e"/>
+<text x="670" y="188" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="10" font-weight="700" fill="#86efac">PHASE 2: WRITE — 60% (252B chunks)</text>
+<text x="670" y="204" text-anchor="middle" font-family="Consolas, monospace" font-size="8" fill="#94a3b8">WRITE_MEMORY 0x21 [addr BE 4B | data] • Flash_ProgramByte</text>
+
+<rect x="490" y="234" width="360" height="52" rx="10" fill="#1e293b" stroke="#38bdf8"/>
+<text x="670" y="252" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="10" font-weight="700" fill="#7dd3fc">PHASE 3: VERIFY — 85%</text>
+<text x="670" y="268" text-anchor="middle" font-family="Consolas, monospace" font-size="8" fill="#94a3b8">READ_MEMORY 0x11 [addr 4B | len 2B] → compare chunk-by-chunk</text>
+
+<rect x="490" y="298" width="360" height="62" rx="10" fill="#14532d" stroke="#22c55e"/>
+<text x="670" y="316" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="10" font-weight="700" fill="#86efac">PHASE 4: ACTIVATE — 95→100%</text>
+<text x="670" y="332" text-anchor="middle" font-family="Consolas, monospace" font-size="8" fill="#bbf7d0">ACTIVATE 0x65 [size 4B | addr 4B | sectors 1B]</text>
+<text x="670" y="348" text-anchor="middle" font-family="Consolas, monospace" font-size="7.5" fill="#86efac">Writes magic DEADBEEF + metadata to APP_META</text>
+
+<rect x="490" y="372" width="360" height="46" rx="10" fill="#0f172a" stroke="#334155"/>
+<text x="670" y="388" text-anchor="middle" font-family="Consolas, monospace" font-size="8" fill="#e2e8f0">Next boot → valid AppInfo → Jump to 0x08008000</text>
+<text x="670" y="402" text-anchor="middle" font-family="Consolas, monospace" font-size="7.5" fill="#64748b">Or manual: GUI “Jump to Application” 0x51</text>
+
+<rect x="490" y="430" width="360" height="52" rx="10" fill="#1e293b" stroke="#475569" stroke-dasharray="5 3"/>
+<text x="670" y="448" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="9" font-weight="700" fill="#cbd5e1">Progress Bar • Log Panel • Cancel &amp; Retry</text>
+<text x="670" y="464" text-anchor="middle" font-family="Consolas, monospace" font-size="7.5" fill="#94a3b8">MAX_WRITE_CHUNK 252B (4B addr overhead) • GUI/src</text>
+
+<!-- Arrow between columns -->
+<line x1="450" y1="280" x2="470" y2="280" stroke="#475569" stroke-width="1.5" stroke-dasharray="4 3"/>
+</svg>
