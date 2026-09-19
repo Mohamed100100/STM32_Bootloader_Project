@@ -27,6 +27,10 @@
 - [Memory Map](#memory-map)
 - [Communication Protocol](#communication-protocol)
 - [Boot Flow](#boot-flow)
+- [Bootloader & Application Handover Flows](#bootloader--application-handover-flows)
+  - [1. Bootloader Power-On Flow](#1-bootloader-power-on-flow)
+  - [2. Bootloader → Application Jump](#2-bootloader--application-jump-bootloader-jumps-to-app)
+  - [3. Application → Bootloader Jump (for Update)](#3-application--bootloader-jump-app-requests-update)
 - [Project Structure](#project-structure)
 - [Hardware Setup](#hardware-setup)
 - [How to Run](#how-to-run)
@@ -239,6 +243,176 @@ Error codes `protocol.py:58`: `0x00 OK`, `0x01 UNKNOWN_CMD`, `0x02 INVALID_LENGT
 4. **FlashWorker** (GUI) → `Erase (15%)` → `Write 252 B chunks (60%)` → `Verify read-back (85%)` → `Activate 0x65 (100%)`
 5. **Activate** writes `DEADBEEF` + metadata to `APP_META`; next boot jumps to `0x08008000`.
 6. **App → BL** — GUI sends `0xB0`, app writes `0x11223344` to `0x2000FFFC` + `System_Reset()`, BL clears marker and stays active.
+
+---
+
+## Bootloader & Application Handover Flows
+
+> **How does the device decide where to run? No BOOT0 button — everything is via Flash metadata + RAM marker + UART commands.**
+>
+> This section explains the three critical handover paths that make field updates work without ST-Link.
+
+### 1. Bootloader Power-On Flow
+
+**File:** `firmware/bootloader/src/main.c:57` | `firmware/bootloader/include/APP/bootloader.h:22` | `firmware/bootloader/CustomLinkerScript.ld:38`
+
+Every reset (power-on, `System_Reset()`, debugger) lands in `Reset_Handler` → `main()`.
+
+**Step-by-step:**
+
+```c
+// main.c:36 — Linker symbol from APP_META (Sector 2 @ 0x08008000)
+extern uint32_t __app_meta_start;
+uint32_t addr = (uint32_t)&__app_meta_start; // 0x08008000
+
+// main.c:63 — AppInfo is stored as the *content* of APP_META
+AppInfo_t* appInfo = (AppInfo_t*)(*(uint32_t *)AppAddress);
+// AppInfo lives at 0x08008000+0x194 (after 404B vector table padding)
+// typedef struct { uint8_t reserved[0x194]; uint32_t magic; uint32_t appStartAddress; uint32_t appSize; uint8_t usedSectors; }
+
+// main.c:66 — RAM marker (last 4B of 64KB SRAM)
+uint32_t * markerAddress = (uint32_t *)0x2000FFFC; // BOOTLOADER_MARKER_ADDRESS
+```
+
+**Decision (`main.c:75`):**
+
+```c
+if (appInfo->magicNumber == 0xDEADBEEF          // ACTIVATE 0x65 wrote valid marker?
+ && appInfo->appStartAddress == (uint32_t)appInfo // self-consistent (points to itself @0x08008000)
+ && appInfo->appSize > 0                          // non-empty firmware
+ && *markerAddress != 0x11223344)                 // host app did NOT request stay-in-BL?
+{
+    // → Jump to application (see next section)
+} else {
+    *markerAddress = 0;                           // clear marker for next boot
+    Bootloader_Init();  // MCU clocks + HSERIAL (UART2 @115200) + CRC
+    Bootloader_Start(); // never returns — IRQ-driven loop forever
+}
+```
+
+| Condition fails → why? | Result |
+|---|---|
+| `magic != DEADBEEF` (first flash, erased = `0xFFFFFFFF`) | Stay in bootloader — host must flash via GUI |
+| `appStartAddress != appInfo` (corrupted metadata) | Stay in bootloader — safety |
+| `appSize == 0` | Stay in bootloader |
+| `*marker == 0x11223344` (app requested update) | **Stay in bootloader even though app is valid** — see `App→Bootloader` below |
+| All pass | Jump to app |
+
+> **No button needed** — empty Flash naturally has `0xFFFFFFFF` ≠ `DEADBEEF`, so fresh chips stay in bootloader. After successful `ACTIVATE`, next reset auto-jumps.
+
+**Bootloader main loop (`bootloader.c:113`):**
+
+```
+Bootloader_Start() → Bootloader_ReceiveHeader() // async RX 4B header
+currentState = WAIT_FOR_HEADER
+while(1){} // everything happens in Bootloader_vdRXCallback() IRQ
+```
+
+`Bootloader_vdRXCallback()` (`bootloader.c:129`):
+- `WAIT_FOR_HEADER` : validate `commandBuffer[0]==0xAA`, else re-arm → `ProcessHeader()` → RX `LEN+4` bytes (payload+CRC) → `WAIT_FOR_PAYLOAD`
+- `WAIT_FOR_PAYLOAD` : `ProcessPayload()` (switch `CMD`) → `CheckCrc()` → handler (`Process_EraseSector`, etc.) → `SendAck/Nack` → re-arm `ReceiveHeader()` → `WAIT_FOR_HEADER`
+
+### 2. Bootloader → Application Jump (Bootloader Jumps to App)
+
+**Files:** `firmware/bootloader/src/main.c:75` | `firmware/bootloader/src/MCAL/util.c:5` | `firmware/bootloader/src/APP/bootloader.c:471` (alternative host command `0x51`)
+
+**When:** Power-on with valid `AppInfo` **and** no RAM marker — the normal “run the app” case. Also host can force via GUI `🚀 Jump to Application` (`0x51`).
+
+**Host-initiated jump (GUI):**
+- GUI `jump_to_app(0x08008000)` → `UARTHandler.jump_to_app()` → `[0xAA | 0x51 | 0x0004 | 0x08008000 | CRC]` → bootloader `Process_JumpToAddress_Command()` → erases `Sector 2`, writes jump address to `&__app_meta_start`, `SendAck`, `wait_busy(1000)`, `System_Reset()` — then boot decision jumps on next reset.
+
+**Automatic jump (no host, the common path) — Cortex-M4 sequence (`main.c:77`):**
+
+```c
+void (*AppEntryPoint)(void);
+AppEntryPoint = (void (*)(void))(*(uint32_t *)(appInfo->appStartAddress + 4));
+SetSP(*(uint32_t *)(appInfo->appStartAddress));
+AppEntryPoint(); // never returns
+```
+
+| Step | Code | What happens | Memory |
+|------|------|--------------|--------|
+| 1 | `appInfo->appStartAddress` | Base of app vector table — `0x08008000` (linker `APP_META`) | Flash |
+| 2 | `*(uint32_t *)0x08008000` | **Initial MSP** — top of RAM set by app linker (`_estack`) | e.g. `0x20010000` |
+| 3 | `SetSP(...)` (`util.c:5` → `__set_MSP()`) | **MSP = app’s stack** — bootloader stack is abandoned | `SP` register |
+| 4 | `*(uint32_t *)0x08008004` | **Reset Handler** — `Reset_Handler` of app (`startup_stm32f401xc.s`) | Flash |
+| 5 | `(void (*)(void)) handler` → `handler()` | **Branch** — CPU jumps, app’s `SystemInit` + `main()` runs, bootloader is gone until next reset | — |
+
+> **Why `SetSP` matters:** Cortex-M uses MSP at `0x08008000` word-0. Without it, app would run on bootloader’s stack (4–8 KB used) → stack corruption. `SetSP` is mandatory before any app code.
+
+**Activation that makes this possible — `ACTIVATE 0x65` (`bootloader.c:527`):**
+After GUI flashes `Write 0x21` chunks → `Activate` sends `[size 4B BE | addr 4B BE | sectors 1B]` →
+```c
+Flash_ProgramWord(addr + MAGIC_NUMBER_OFFSET, 0xDEADBEEF); // magic
+Flash_ProgramWord(addr + APP_START_ADDRESS_OFFSET, addr);  // e.g. 0x08008000
+Flash_ProgramWord(addr + APP_SIZE_OFFSET, size);
+Flash_ProgramByte(addr + USED_SECTORS_OFFSET, bitmap);     // bit2+bit3 etc.
+```
+Next reset → `magic == DEADBEEF` → jump. Without this, bootloader would never jump even though Flash contains code.
+
+### 3. Application → Bootloader Jump (App Requests Update)
+
+**Files:** `firmware/application/src/APP/bootloader_interface.c:1` | `firmware/application/src/main.c:6` | `python_gui/bootloader/app_commands.py:26` | `firmware/bootloader/src/main.c:11`
+
+**Why:** Once app is running, UART is owned by app — host cannot talk to bootloader unless app *voluntarily* resets into bootloader. This is how field updates work **without BOOT0 / power cycle**.
+
+**Full chain (host → app → bootloader → new flash):**
+
+```
+Host GUI "🔄 Enter Bootloader Mode" clicked
+  │
+  ├─[1] python_gui/main_window.py:799 on_enter_bootloader()
+  │     AppCommandsHandler.enter_bootloader() (app_commands.py:206)
+  │     TX: [0xAA | 0xB0 | 0x0000 | CRC BE 4B]  (no payload, 8B total)
+  │     timeout 3.0s, waits for ACK
+  │
+  ├─[2] App — bootloader_interface.c:68 RX IRQ
+  │     BOOTLOADER_STATE_WAIT_FOR_HEADER → validate 0xAA → ProcessHeader() → RX 4B CRC
+  │     WAIT_FOR_PAYLOAD → ProcessPayload() → CMD==0xB0 → Process_EnterBootloader_Command()
+  │     ├─ Check payloadSize==0, else NACK 0x02
+  │     ├─ CheckCrc(), else NACK 0x03
+  │     ├─ *(uint32_t*)0x2000FFFC = 0x11223344  // write marker to RAM!
+  │     ├─ SendAck([0x00]) → [0xAA | 0x79 | 0x0001 | 0x00 | CRC] // tell host OK
+  │     ├─ wait_busy(1000000) // let UART finish TX (~10ms)
+  │     └─ System_Reset() // util.c:25 → SCB->AIRCR = 0x05FA0004 → AIRCR SYSRESETREQ
+  │
+  ├─[3] MCU resets — bootloader main.c:57 runs again
+  │     appInfo->magic == DEADBEEF (still valid) BUT *0x2000FFFC == 0x11223344
+  │     if (... && *marker != 0x11223344) → FALSE — so no jump!
+  │     *marker = 0; // clear for next normal boot
+  │     Bootloader_Init() → Bootloader_Start() // stays in BL, listening
+  │
+  └─[4] Host sees ACK "SUCCESS: Application will reset into bootloader" (main_window.py:829)
+        Host may need to reconnect (USB-TTL re-enumerates) → now GUI can flash new firmware
+        via the new bootloader session: Erase → Write → Verify → Activate → reset → new app runs
+```
+
+**App code that enables this (`firmware/application/src/main.c:6`):**
+
+```c
+int main(void){
+    initializeLEDApp();           // MCU + LED
+    Bootloader_Interface_init();  // ← arms HSERIAL RX for 0xB0 (sets state WAIT_FOR_HEADER)
+    runLEDApp();                  // blink forever — but RX IRQ still listens!
+}
+```
+
+Without `Bootloader_Interface_init()`, the `0xB0` command would be ignored and host would timeout `3.0s` (`22_log_error_timeout.png`).
+
+**Alternative host path — no app cooperation:** If app is frozen or doesn’t support `0xB0`, user can **physically reset** (NRST button) while app is valid but **must have already set marker? No — reset alone would just re-jump to app**. So `0xB0` is required for *soft* entry. For *hard* recovery: flash bootloader via **ST-Link** (`pio run -d firmware/bootloader -t upload`) — bypasses all checks.
+
+**Timing & reliability:**
+- Marker is in **SRAM** (`0x2000FFFC` = `RAM 64K-4`), not Flash — write is instant, survives `System_Reset()` but not power-off (power-off = no marker → normal jump). This is intentional.
+- `wait_busy(1000000)` (~5–10 ms at 16 MHz) ensures ACK byte leaves UART before reset; otherwise host sees timeout.
+- GUI shows `3.0s` timeout and `allow_partial` handling (`app_commands.py:175`) — if device resets before full RX, GUI still treats `0xAA` received as success.
+
+**End-to-end update demo:**
+```
+1. Board running LedApp (blinking) @0x08008000
+2. User: GUI → Connect @115200 → Enter Bootloader Mode → host sends 0xB0 → app ACK → reset → BL
+3. User: Browse new firmware.hex → Flash (auto-erase sectors 2-5, write 252B chunks, verify, activate 0x65)
+4. User: Reset or Jump — new app validates DEADBEEF and runs
+```
 
 ---
 
