@@ -1,0 +1,167 @@
+<svg width="900" height="620" viewBox="0 0 900 620" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <linearGradient id="bgH" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0f172a"/><stop offset="100%" stop-color="#1e293b"/></linearGradient>
+  <linearGradient id="bootH" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#0ea5e9"/></linearGradient>
+  <linearGradient id="jumpH" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#22c55e"/><stop offset="100%" stop-color="#16a34a"/></linearGradient>
+  <linearGradient id="appH" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#d97706"/></linearGradient>
+  <filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="6" flood-opacity="0.25"/></filter>
+  <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8"/></marker>
+  <marker id="arrG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#4ade80"/></marker>
+  <marker id="arrO" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#fbbf24"/></marker>
+</defs>
+<rect width="900" height="620" rx="16" fill="url(#bgH)"/>
+<text x="450" y="32" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="17" font-weight="700" fill="white">Bootloader ↔ Application Handover — Three Flows</text>
+<text x="450" y="50" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="10" fill="#94a3b8">No BOOT0 button — decision via AppInfo @0x08008000 + RAM marker 0x2000FFFC + UART 0xB0</text>
+
+<!-- COLUMN 1: Bootloader Power-On -->
+<rect x="14" y="64" width="286" height="540" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="1.2" filter="url(#sh)"/>
+<rect x="14" y="64" width="286" height="30" rx="12" fill="url(#bootH)" opacity="0.95"/>
+<rect x="14" y="84" width="286" height="10" fill="url(#bootH)" opacity="0.95"/>
+<text x="157" y="84" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="10.5" font-weight="700" fill="white">1. BOOTLOADER POWER-ON</text>
+
+<!-- steps -->
+<rect x="28" y="106" width="258" height="52" rx="8" fill="#1e293b" stroke="#334155"/>
+<text x="157" y="124" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="8.5" font-weight="700" fill="#e2e8f0">RESET → Reset_Handler → main()</text>
+<text x="157" y="138" text-anchor="middle" font-family="Consolas, monospace" font-size="7.5" fill="#94a3b8">main.c:57 — every power-on / reset</text>
+<text x="157" y="150" text-anchor="middle" font-family="Consolas, monospace" font-size="7" fill="#64748b">__app_meta_start @0x08008000</text>
+
+<path d="M157 158 L157 172" stroke="#38bdf8" stroke-width="1.4" marker-end="url(#arr)"/>
+
+<rect x="28" y="172" width="258" height="62" rx="8" fill="#1e293b" stroke="#38bdf8"/>
+<text x="157" y="188" text-anchor="middle" font-family="Consolas, monospace" font-size="7.5" font-weight="700" fill="#7dd3fc">READ AppInfo @0x08008000+0x194</text>
+<text x="157" y="202" text-anchor="middle" font-family="Consolas, monospace" font-size="7" fill="#cbd5e1">magic • addr • size • sectors</text>
+<text x="157" y="214" text-anchor="middle" font-family="Consolas, monospace" font-size="7" fill="#94a3b8">reserved[0x194] + 4 fields</text>
+<text x="157" y="226" text-anchor="middle" font-family="Consolas, monospace" font-size="7" fill="#64748b">bootloader.h:27 AppInfo_t</text>
+
+<path d="M157 234 L157 248" stroke="#38bdf8" stroke-width="1.4" marker-end="url(#arr)"/>
+
+<!-- diamond -->
+<polygon points="157,258 275,290 157,322 39,290" fill="#0ea5e9" stroke="#7dd3fc"/>
+<text x="157" y="286" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="8" font-weight="700" fill="white">VALID?</text>
+<text x="157" y="298" text-anchor="middle" font-family="Consolas, monospace" font-size="6.5" fill="#e0f2fe">DEADBEEF &amp; size&gt;0</text>
+<text x="157" y="308" text-anchor="middle" font-family="Consolas, monospace" font-size="6.5" fill="#e0f2fe">&amp; marker!=11223344</text>
+
+<!-- YES / NO -->
+<rect x="34" y="330" width="108" height="48" rx="8" fill="#14532d" stroke="#22c55e"/>
+<text x="88" y="348" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="7.5" font-weight="700" fill="#86efac">YES</text>
+<text x="88" y="360" text-anchor="middle" font-family="Consolas, monospace" font-size="7" fill="#bbf7d0">→ Jump to App</text>
+<text x="88" y="370" text-anchor="middle" font-family="Consolas, monospace" font-size="6.5" fill="#86efac">SetSP + Handler</text>
+
+<rect x="158" y="330" width="108" height="48" rx="8" fill="#7f1d1d" stroke="#ef4444"/>
+<text x="212" y="348" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="7.5" font-weight="700" fill="#fecaca">NO</text>
+<text x="212" y="360" text-anchor="middle" font-family="Consolas, monospace" font-size="7" fill="#fca5a5">Stay in BL</text>
+<text x="212" y="370" text-anchor="middle" font-family="Consolas, monospace" font-size="6.5" fill="#fca5a5">*0xFFFC=0</text>
+
+<path d="M157 322 L88 330" stroke="#4ade80" stroke-width="1.2" marker-end="url(#arrG)"/>
+<path d="M157 322 L212 330" stroke="#f87171" stroke-width="1.2" marker-end="url(#arr)"/>
+
+<rect x="28" y="388" width="258" height="62" rx="8" fill="#1e293b" stroke="#334155"/>
+<text x="157" y="404" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="8" font-weight="700" fill="#e2e8f0">BOOTLOADER LOOP</text>
+<text x="157" y="418" text-anchor="middle" font-family="Consolas, monospace" font-size="7" fill="#94a3b8">WAIT_HEADER 4B → PAYLOAD LEN+CRC</text>
+<text x="157" y="430" text-anchor="middle" font-family="Consolas, monospace" font-size="7" fill="#94a3b8">CheckCrc → Process_* → Ack/Nack</text>
+<text x="157" y="442" text-anchor="middle" font-family="Consolas, monospace" font-size="6.5" fill="#64748b">bootloader.c:129 IRQ-driven</text>
+
+<rect x="28" y="460" width="258" height="42" rx="8" fill="#0f172a" stroke="#475569" stroke-dasharray="5 3"/>
+<text x="157" y="476" text-anchor="middle" font-family="Consolas, monospace" font-size="7" fill="#94a3b8">Fresh chip: erased = 0xFF</text>
+<text x="157" y="488" text-anchor="middle" font-family="Consolas, monospace" font-size="7" fill="#94a3b8">→ magic ≠ DEADBEEF → stays in BL</text>
+
+<!-- COLUMN 2: Bootloader -> App -->
+<rect x="307" y="64" width="286" height="540" rx="12" fill="#0f172a" stroke="#22c55e" stroke-width="1.2" filter="url(#sh)"/>
+<rect x="307" y="64" width="286" height="30" rx="12" fill="url(#jumpH)" opacity="0.95"/>
+<rect x="307" y="84" width="286" height="10" fill="url(#jumpH)" opacity="0.95"/>
+<text x="450" y="84" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="10.5" font-weight="700" fill="white">2. BOOTLOADER → APP</text>
+
+<rect x="321" y="106" width="258" height="44" rx="8" fill="#14532d" stroke="#22c55e"/>
+<text x="450" y="122" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="8" font-weight="700" fill="#86efac">TRIGGER</text>
+<text x="450" y="136" text-anchor="middle" font-family="Consolas, monospace" font-size="7" fill="#bbf7d0">Power-on valid AppInfo &amp; no marker</text>
+<text x="450" y="148" text-anchor="middle" font-family="Consolas, monospace" font-size="7" fill="#86efac">OR host 0x51 Jump cmd</text>
+
+<path d="M450 150 L450 164" stroke="#4ade80" stroke-width="1.4" marker-end="url(#arrG)"/>
+
+<rect x="321" y="164" width="258" height="72" rx="8" fill="#1e293b" stroke="#334155"/>
+<text x="450" y="182" text-anchor="middle" font-family="Consolas, monospace" font-size="7.5" font-weight="700" fill="#e2e8f0">ACTIVATE writes AppInfo (0x65)</text>
+<text x="450" y="196" text-anchor="middle" font-family="Consolas, monospace" font-size="7" fill="#94a3b8">Host: [size BE 4B | addr BE 4B | sectors 1B]</text>
+<text x="450" y="208" text-anchor="middle" font-family="Consolas, monospace" font-size="7" fill="#94a3b8">→ Flash_ProgramWord(magic=DEADBEEF)</text>
+<text x="450" y="220" text-anchor="middle" font-family="Consolas, monospace" font-size="7" fill="#94a3b8">→ addr, size, sectors bitmap</text>
+<text x="450" y="232" text-anchor="middle" font-family="Consolas, monospace" font-size="6.5" fill="#64748b">bootloader.c:527</text>
+
+<path d="M450 236 L450 250" stroke="#4ade80" stroke-width="1.4" marker-end="url(#arrG)"/>
+
+<rect x="321" y="250" width="258" height="84" rx="8" fill="#14532d" stroke="#4ade80"/>
+<text x="450" y="268" text-anchor="middle" font-family="Consolas, monospace" font-size="7.5" font-weight="700" fill="#dcfce7">JUMP SEQUENCE (main.c:77)</text>
+<text x="450" y="282" text-anchor="middle" font-family="Consolas, monospace" font-size="7" fill="#86efac">MSP = *(uint32_t*)0x08008000</text>
+<text x="450" y="294" text-anchor="middle" font-family="Consolas, monospace" font-size="7" fill="#86efac">→ __set_MSP() via SetSP()</text>
+<text x="450" y="306" text-anchor="middle" font-family="Consolas, monospace" font-size="7" fill="#86efac">Handler = *(0x08008004)</text>
+<text x="450" y="318" text-anchor="middle" font-family="Consolas, monospace" font-size="7" fill="#86efac">→ branch to app Reset_Handler</text>
+<text x="450" y="330" text-anchor="middle" font-family="Consolas, monospace" font-size="6.5" fill="#bbf7d0">util.c:5</text>
+
+<rect x="321" y="340" width="258" height="48" rx="8" fill="#1e293b" stroke="#334155"/>
+<text x="450" y="356" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="7.5" font-weight="700" fill="#e2e8f0">Vector Table @0x08008000</text>
+<text x="450" y="370" text-anchor="middle" font-family="Consolas, monospace" font-size="7" fill="#94a3b8">Word 0: Initial MSP (0x20010000)</text>
+<text x="450" y="382" text-anchor="middle" font-family="Consolas, monospace" font-size="7" fill="#94a3b8">Word 1: Reset Handler (e.g. 0x08008999)</text>
+
+<rect x="321" y="398" width="258" height="52" rx="8" fill="#14532d" stroke="#22c55e" stroke-dasharray="5 3"/>
+<text x="450" y="414" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="7.5" font-weight="700" fill="#86efac">HOST 0x51 ALTERNATIVE</text>
+<text x="450" y="428" text-anchor="middle" font-family="Consolas, monospace" font-size="7" fill="#bbf7d0">GUI Jump: [0xAA|0x51|0x0004|addr|CRC]</text>
+<text x="450" y="440" text-anchor="middle" font-family="Consolas, monospace" font-size="7" fill="#bbf7d0">→ erase Sector2 → write → reset → jump</text>
+
+<rect x="321" y="460" width="258" height="42" rx="8" fill="#1e293b" stroke="#334155"/>
+<text x="450" y="476" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="7" font-weight="700" fill="#f59e0b">⚠️ SetSP is MANDATORY</text>
+<text x="450" y="490" text-anchor="middle" font-family="Consolas, monospace" font-size="7" fill="#94a3b8">Without it: app runs on BL stack → crash</text>
+
+<!-- COLUMN 3: App -> Bootloader -->
+<rect x="600" y="64" width="286" height="540" rx="12" fill="#0f172a" stroke="#f59e0b" stroke-width="1.2" filter="url(#sh)"/>
+<rect x="600" y="64" width="286" height="30" rx="12" fill="url(#appH)" opacity="0.95"/>
+<rect x="600" y="84" width="286" height="10" fill="url(#appH)" opacity="0.95"/>
+<text x="743" y="84" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="10.5" font-weight="700" fill="white">3. APP → BOOTLOADER</text>
+
+<rect x="614" y="106" width="258" height="44" rx="8" fill="#451a03" stroke="#f59e0b"/>
+<text x="743" y="122" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="8" font-weight="700" fill="#fde68a">FOR UPDATE (no BOOT0)</text>
+<text x="743" y="136" text-anchor="middle" font-family="Consolas, monospace" font-size="7" fill="#fbbf24">App running LedApp @0x08008000</text>
+<text x="743" y="148" text-anchor="middle" font-family="Consolas, monospace" font-size="7" fill="#fbbf24">UART owned by app</text>
+
+<rect x="614" y="164" width="258" height="52" rx="8" fill="#1e293b" stroke="#334155"/>
+<text x="743" y="180" text-anchor="middle" font-family="Consolas, monospace" font-size="7.5" font-weight="700" fill="#fde68a">HOST GUI: Enter Bootloader (0xB0)</text>
+<text x="743" y="194" text-anchor="middle" font-family="Consolas, monospace" font-size="7" fill="#94a3b8">TX: [0xAA|0xB0|0x0000|CRC] 8B</text>
+<text x="743" y="206" text-anchor="middle" font-family="Consolas, monospace" font-size="7" fill="#94a3b8">app_commands.py:206, 3.0s timeout</text>
+
+<path d="M743 158 L743 164" stroke="#fbbf24" stroke-width="1.4" marker-end="url(#arrO)"/>
+
+<rect x="614" y="220" width="258" height="58" rx="8" fill="#1e293b" stroke="#f59e0b"/>
+<text x="743" y="236" text-anchor="middle" font-family="Consolas, monospace" font-size="7.5" font-weight="700" fill="#fde68a">APP LISTENS (bootloader_interface.c:68)</text>
+<text x="743" y="250" text-anchor="middle" font-family="Consolas, monospace" font-size="7" fill="#94a3b8">WAIT_HEADER → 0xAA? → HEADER+CRC</text>
+<text x="743" y="262" text-anchor="middle" font-family="Consolas, monospace" font-size="7" fill="#94a3b8">→ CMD==0xB0? → handler</text>
+<text x="743" y="274" text-anchor="middle" font-family="Consolas, monospace" font-size="6.5" fill="#64748b">Armed by Bootloader_Interface_init()</text>
+
+<path d="M743 206 L743 220" stroke="#fbbf24" stroke-width="1.4" marker-end="url(#arrO)"/>
+
+<rect x="614" y="284" width="258" height="68" rx="8" fill="#451a03" stroke="#f59e0b"/>
+<text x="743" y="300" text-anchor="middle" font-family="Consolas, monospace" font-size="7.5" font-weight="700" fill="#fde68a">WRITE MARKER + ACK + RESET</text>
+<text x="743" y="314" text-anchor="middle" font-family="Consolas, monospace" font-size="7" fill="#fbbf24">*(0x2000FFFC) = 0x11223344</text>
+<text x="743" y="326" text-anchor="middle" font-family="Consolas, monospace" font-size="7" fill="#fbbf24">SendAck [0xAA|0x79|0x0001|0x00|CRC]</text>
+<text x="743" y="338" text-anchor="middle" font-family="Consolas, monospace" font-size="7" fill="#fbbf24">wait_busy(1M) → System_Reset()</text>
+<text x="743" y="350" text-anchor="middle" font-family="Consolas, monospace" font-size="6.5" fill="#fde68a">SCB->AIRCR=0x05FA0004</text>
+
+<path d="M743 278 L743 284" stroke="#f59e0b" stroke-width="1.4" marker-end="url(#arrO)"/>
+
+<rect x="614" y="362" width="258" height="62" rx="8" fill="#7c2d12" stroke="#f59e0b"/>
+<text x="743" y="378" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="7.5" font-weight="700" fill="#fde68a">RESET → BOOTLOADER DETECTS</text>
+<text x="743" y="392" text-anchor="middle" font-family="Consolas, monospace" font-size="7" fill="#fbbf24">*0x2000FFFC == 0x11223344?</text>
+<text x="743" y="404" text-anchor="middle" font-family="Consolas, monospace" font-size="7" fill="#fbbf24">YES → stay in BL, *marker=0</text>
+<text x="743" y="416" text-anchor="middle" font-family="Consolas, monospace" font-size="7" fill="#fbbf24">→ Bootloader_Init() → Start()</text>
+
+<path d="M743 352 L743 362" stroke="#f59e0b" stroke-width="1.4" marker-end="url(#arrO)"/>
+
+<rect x="614" y="434" width="258" height="52" rx="8" fill="#1e293b" stroke="#334155"/>
+<text x="743" y="450" text-anchor="middle" font-family="Consolas, monospace" font-size="7" font-weight="700" fill="#86efac">HOST SEES ACK SUCCESS</text>
+<text x="743" y="464" text-anchor="middle" font-family="Consolas, monospace" font-size="7" fill="#94a3b8">Reconnect UART → flash new FW</text>
+<text x="743" y="476" text-anchor="middle" font-family="Consolas, monospace" font-size="7" fill="#94a3b8">Erase→Write→Verify→Activate</text>
+
+<rect x="614" y="496" width="258" height="42" rx="8" fill="#0f172a" stroke="#475569" stroke-dasharray="5 3"/>
+<text x="743" y="512" text-anchor="middle" font-family="Consolas, monospace" font-size="7" fill="#94a3b8">Marker = SRAM, not Flash</text>
+<text x="743" y="524" text-anchor="middle" font-family="Consolas, monospace" font-size="7" fill="#94a3b8">Survives reset, not power-off</text>
+
+<!-- Bottom note -->
+<rect x="14" y="586" width="872" height="22" rx="6" fill="#1e293b" stroke="#334155"/>
+<text x="450" y="600" text-anchor="middle" font-family="Consolas, monospace" font-size="7.5" fill="#94a3b8">Linker: APP_META @0x08008000 (__app_meta_start) • RAM marker @0x2000FFFC = last 4B of 64KB • Baud 115200 8N1 • No BOOT0 required</text>
+</svg>
