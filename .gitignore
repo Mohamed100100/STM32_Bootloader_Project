@@ -1,0 +1,64 @@
+# PlatformIO
+.pio/
+.pioenvs/
+.piolibdeps/
+.piolibdeps*/
+**/.pio/
+
+# Firmware build artifacts — do not commit binaries
+*.elf
+*.bin
+*.hex
+*.map
+*.o
+*.a
+*.d
+*.lst
+*.sym
+
+# Keep docs images even though they are png/svg — do not ignore docs
+!docs/**/*.png
+!docs/**/*.svg
+!docs/**/*.jpg
+!docs/**/*.jpeg
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+*.egg
+*.whl
+venv/
+python_gui/venv/
+ENV/
+.env/
+.venv/
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Parsers cache
+python_gui/parsers/__pycache__/
+python_gui/bootloader/__pycache__/
+python_gui/gui/__pycache__/
+python_gui/gui/panels/__pycache__/
+python_gui/utils/__pycache__/
+
+# IDE & Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+*.code-workspace
+
+# OS
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Logs & temp
+*.log
+*.tmp
+/tmp/
